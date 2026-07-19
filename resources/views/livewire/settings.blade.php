@@ -17,7 +17,7 @@
                 @if (auth()->user()->isTelegramLinked())
                     <div class="flex items-center justify-between rounded-md px-4 py-3" style="background: rgba(52, 211, 153, 0.15);">
                         <p class="text-sm" style="color: var(--accent-success);">
-                            Terhubung sebagai <span class="font-medium">@{{ auth()->user()->telegram_username ?? auth()->user()->telegram_user_id }}</span>
+                            Terhubung sebagai <span class="font-medium">{{ auth()->user()->telegram_username ?? auth()->user()->telegram_user_id }}</span>
                         </p>
                         <button
                             type="button"
