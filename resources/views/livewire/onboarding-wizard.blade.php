@@ -8,7 +8,7 @@
                 @endforeach
             </div>
 
-            <div class="glass-panel--strong p-8">
+            <div class="glass-panel--strong p-8" style="border-radius: 1.75rem;">
 
                 @if ($step === 1)
                     <h2 class="text-xl font-semibold" style="color: var(--text-primary);">Langkah 1: Hubungkan Bot ke Grup Anda</h2>
