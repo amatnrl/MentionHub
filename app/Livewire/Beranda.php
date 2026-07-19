@@ -34,7 +34,7 @@ class Beranda extends Component
         return [
             'hari_ini' => Capture::query()->where('user_id', $userId)->whereDate('captured_at', today())->count(),
             'belum_dibaca' => Capture::query()->where('user_id', $userId)->where('status', Capture::STATUS_UNREAD)->count(),
-            'grup_aktif' => TelegramGroup::query()->where('is_active', true)->count(),
+            'grup_aktif' => TelegramGroup::query()->where('owner_user_id', $userId)->where('is_active', true)->count(),
             'kata_kunci_aktif' => Keyword::query()->where('user_id', $userId)->where('is_active', true)->count(),
         ];
     }

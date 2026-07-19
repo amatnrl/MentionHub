@@ -29,13 +29,19 @@ class ProcessIncomingMessage implements ShouldQueue
     /**
      * @param  array<string, mixed>  $update
      */
-    public function __construct(public array $update) {}
+    public function __construct(public int $botOwnerUserId, public array $update) {}
 
     public function handle(MessageBuffer $buffer, KeywordMatcher $matcher, GroupReplySender $replySender): void
     {
         $incoming = IncomingMessage::fromTelegramUpdate($this->update);
 
         if (! $incoming) {
+            return;
+        }
+
+        $botOwner = User::find($this->botOwnerUserId);
+
+        if (! $botOwner) {
             return;
         }
 
@@ -51,7 +57,7 @@ class ProcessIncomingMessage implements ShouldQueue
             return;
         }
 
-        $group = $this->resolveGroup($incoming);
+        $group = $this->resolveGroup($incoming, $botOwner);
 
         if (! $group->is_active) {
             return;
@@ -63,7 +69,7 @@ class ProcessIncomingMessage implements ShouldQueue
             return;
         }
 
-        $keywords = $this->activeKeywordsForGroup($group);
+        $keywords = $this->activeKeywordsForGroup($group, $botOwner);
         $matched = $matcher->match($incoming, $keywords);
 
         /** @var array<int, Capture> $captures */
@@ -76,7 +82,7 @@ class ProcessIncomingMessage implements ShouldQueue
         $autoReplyKeyword = $this->findAutoReplyKeyword($incoming, $matcher, $matched);
 
         if ($autoReplyKeyword) {
-            $this->sendAutoReply($group, $incoming, $autoReplyKeyword, $captures[$autoReplyKeyword->user_id] ?? null, $replySender);
+            $this->sendAutoReply($botOwner, $group, $incoming, $autoReplyKeyword, $captures[$autoReplyKeyword->user_id] ?? null, $replySender);
         }
     }
 
@@ -104,6 +110,7 @@ class ProcessIncomingMessage implements ShouldQueue
     }
 
     private function sendAutoReply(
+        User $botOwner,
         TelegramGroup $group,
         IncomingMessage $incoming,
         Keyword $keyword,
@@ -111,7 +118,7 @@ class ProcessIncomingMessage implements ShouldQueue
         GroupReplySender $replySender,
     ): void {
         try {
-            $tgMessageId = $replySender->send($group, $incoming->messageId, (string) $keyword->auto_reply_text);
+            $tgMessageId = $replySender->send($botOwner, $group, $incoming->messageId, (string) $keyword->auto_reply_text);
         } catch (TelegramSDKException $exception) {
             Log::warning('Gagal mengirim balasan otomatis Telegram', [
                 'keyword_id' => $keyword->id,
@@ -163,12 +170,13 @@ class ProcessIncomingMessage implements ShouldQueue
         ])->save();
     }
 
-    private function resolveGroup(IncomingMessage $incoming): TelegramGroup
+    private function resolveGroup(IncomingMessage $incoming, User $botOwner): TelegramGroup
     {
         $group = TelegramGroup::query()->firstWhere('chat_id', $incoming->chatId);
 
         if (! $group) {
             return TelegramGroup::create([
+                'owner_user_id' => $botOwner->id,
                 'chat_id' => $incoming->chatId,
                 'title' => $incoming->chatTitle,
                 'username' => $incoming->chatUsername,
@@ -190,9 +198,10 @@ class ProcessIncomingMessage implements ShouldQueue
     /**
      * @return Collection<int, Keyword>
      */
-    private function activeKeywordsForGroup(TelegramGroup $group): Collection
+    private function activeKeywordsForGroup(TelegramGroup $group, User $botOwner): Collection
     {
         return Keyword::query()
+            ->where('user_id', $botOwner->id)
             ->where('is_active', true)
             ->where(function ($query) use ($group) {
                 $query->whereDoesntHave('telegramGroups')

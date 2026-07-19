@@ -21,6 +21,7 @@
                             <li>Kirim perintah <span class="font-mono">/newbot</span>, lalu ikuti instruksinya: beri nama bot Anda, lalu beri username yang diakhiri kata "bot" (contoh: <span class="font-mono">teletag_saya_bot</span>).</li>
                             <li>BotFather akan memberikan sebuah <strong>token</strong> — deretan huruf dan angka panjang. Salin token ini.</li>
                             <li>Buka halaman <a href="{{ route('settings') }}" wire:navigate class="underline" style="color: var(--accent-secondary);">Pengaturan</a>, tempel token tersebut di kolom "Token Bot", lalu klik Simpan.</li>
+                            <li>Klik tombol <strong>Daftarkan Webhook</strong> di halaman yang sama, supaya bot Anda bisa mulai menerima pesan.</li>
                         </ol>
                     </div>
                 </div>

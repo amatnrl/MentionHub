@@ -28,6 +28,7 @@
         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
         x-transition:leave-end="opacity-0 translate-y-4 scale-95"
         class="glass-panel--strong relative w-full max-w-sm !p-0 overflow-hidden"
+        style="border-radius: 1.75rem;"
     >
         <div class="p-5 flex items-start gap-3">
             <div

@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['bot_token', 'bot_username', 'webhook_secret', 'privacy_mode_disabled', 'last_checked_at'])]
+#[Fillable(['user_id', 'bot_token', 'bot_username', 'webhook_secret', 'privacy_mode_disabled', 'last_checked_at'])]
 #[Hidden(['bot_token', 'webhook_secret'])]
 class BotSetting extends Model
 {
@@ -25,18 +26,27 @@ class BotSetting extends Model
         ];
     }
 
-    public static function current(): self
+    public function user(): BelongsTo
     {
-        return static::query()->firstOrCreate([]);
+        return $this->belongsTo(User::class);
     }
 
-    public static function activeToken(): ?string
+    /**
+     * Setiap user punya bot Telegram sendiri — didaftarkan dan dipakai sendiri,
+     * terpisah dari user lain.
+     */
+    public static function forUser(User $user): self
     {
-        return static::current()->bot_token ?? config('telegram.bots.mybot.token');
+        return static::query()->firstOrCreate(['user_id' => $user->id]);
     }
 
-    public static function activeWebhookSecret(): ?string
+    public static function activeTokenFor(User $user): ?string
     {
-        return static::current()->webhook_secret ?? config('services.telegram.webhook_secret');
+        return static::forUser($user)->bot_token;
+    }
+
+    public static function activeWebhookSecretFor(User $user): ?string
+    {
+        return static::forUser($user)->webhook_secret;
     }
 }

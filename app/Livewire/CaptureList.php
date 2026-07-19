@@ -298,6 +298,7 @@ class CaptureList extends Component
 
         try {
             $tgMessageId = app(GroupReplySender::class)->send(
+                $user,
                 $capture->telegramGroup,
                 $trigger->tg_message_id,
                 $text

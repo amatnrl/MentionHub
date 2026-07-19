@@ -54,7 +54,10 @@ class KeywordManager extends Component
      */
     public function getGroupOptionsProperty(): Collection
     {
-        return TelegramGroup::query()->orderBy('title')->get();
+        return TelegramGroup::query()
+            ->where('owner_user_id', Auth::id())
+            ->orderBy('title')
+            ->get();
     }
 
     public function openCreateForm(): void

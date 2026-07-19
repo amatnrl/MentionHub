@@ -15,6 +15,7 @@
                     <ol class="mt-4 space-y-3 text-sm list-decimal list-inside" style="color: var(--text-secondary);">
                         <li>Buka Telegram, cari <span class="font-mono">@BotFather</span>, lalu buat bot baru dengan perintah <span class="font-mono">/newbot</span> (lewati jika sudah punya bot).</li>
                         <li>Kirim <span class="font-mono">/setprivacy</span> ke @BotFather, pilih bot Anda, lalu pilih <span class="font-medium">Disable</span> agar bot bisa membaca semua pesan grup.</li>
+                        <li>Buka halaman <a href="{{ route('settings') }}" wire:navigate class="underline" style="color: var(--accent-secondary);">Pengaturan</a>, tempel token dari BotFather di kolom "Token Bot", klik Simpan, lalu klik <strong>Daftarkan Webhook</strong>. Bot ini hanya milik Anda sendiri.</li>
                         <li>Buka grup Telegram yang ingin dipantau → Tambah Anggota → masukkan username bot Anda.</li>
                         <li>Selesai! Grup akan otomatis muncul di MentionHub begitu ada pesan pertama masuk.</li>
                     </ol>

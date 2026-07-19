@@ -7,6 +7,7 @@ use App\Models\TelegramGroup;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Telegram\Bot\Api;
@@ -30,6 +31,10 @@ class Settings extends Component
     public ?string $webhookLastError = null;
 
     public bool $checkedConnection = false;
+
+    public ?string $webhookStatus = null;
+
+    public ?string $webhookMessage = null;
 
     public function mount(): void
     {
@@ -60,24 +65,21 @@ class Settings extends Component
 
     public function saveBotToken(): void
     {
-        $this->authorizeAdmin();
-
         $this->validate(['botTokenInput' => ['required', 'string']]);
 
-        BotSetting::current()->update(['bot_token' => $this->botTokenInput]);
+        BotSetting::forUser(Auth::user())->update(['bot_token' => $this->botTokenInput]);
 
         $this->botTokenInput = '';
         $this->checkedConnection = false;
         $this->connectionStatus = null;
+        $this->webhookStatus = null;
     }
 
     public function testConnection(): void
     {
-        $this->authorizeAdmin();
-
         $this->checkedConnection = true;
 
-        $token = BotSetting::activeToken();
+        $token = BotSetting::activeTokenFor(Auth::user());
 
         if (blank($token)) {
             $this->connectionStatus = 'error';
@@ -93,7 +95,7 @@ class Settings extends Component
             $this->connectionStatus = 'ok';
             $this->connectionMessage = '@'.$me->username;
 
-            BotSetting::current()->update([
+            BotSetting::forUser(Auth::user())->update([
                 'bot_username' => $me->username,
                 'last_checked_at' => now(),
             ]);
@@ -107,19 +109,49 @@ class Settings extends Component
         }
     }
 
+    public function registerWebhook(): void
+    {
+        $user = Auth::user();
+        $token = BotSetting::activeTokenFor($user);
+
+        if (blank($token)) {
+            $this->webhookStatus = 'error';
+            $this->webhookMessage = 'Simpan token bot terlebih dahulu.';
+
+            return;
+        }
+
+        $botSetting = BotSetting::forUser($user);
+
+        if (blank($botSetting->webhook_secret)) {
+            $botSetting->update(['webhook_secret' => Str::random(40)]);
+            $botSetting->refresh();
+        }
+
+        $url = rtrim((string) config('app.url'), '/')."/api/telegram/webhook/{$user->id}";
+
+        try {
+            $api = new Api($token);
+            $api->setWebhook([
+                'url' => $url,
+                'secret_token' => $botSetting->webhook_secret,
+            ]);
+
+            $this->webhookStatus = 'ok';
+            $this->webhookMessage = 'Webhook berhasil didaftarkan.';
+        } catch (TelegramSDKException $exception) {
+            $this->webhookStatus = 'error';
+            $this->webhookMessage = $exception->getMessage();
+        }
+    }
+
     public function getPrivacyWarningProperty(): bool
     {
-        $this->authorizeAdmin();
-
         return TelegramGroup::query()
+            ->where('owner_user_id', Auth::id())
             ->where('is_active', true)
             ->get()
             ->contains(fn (TelegramGroup $group) => ! Redis::exists('buffer:group:'.$group->chat_id));
-    }
-
-    private function authorizeAdmin(): void
-    {
-        abort_unless(Auth::user()?->hasRole('admin'), 403);
     }
 
     public function render(): View
