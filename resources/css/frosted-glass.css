@@ -1,0 +1,1539 @@
+/*
+ * Frosted Glass Theme (Home Assistant-inspired glassmorphism)
+ * Works alongside Tailwind CSS 3 utility classes without changing HTML structure.
+ * Breakpoints mirror Tailwind defaults: sm 640px, md 768px, lg 1024px, xl 1280px, 2xl 1536px.
+ */
+
+/* ---------------------------------------------------------------------
+ * 1. Design tokens
+ * ------------------------------------------------------------------- */
+:root {
+    --glass-radius: clamp(0.75rem, 1.5vw, 1.5rem);
+    --glass-radius-sm: clamp(0.5rem, 1vw, 0.875rem);
+    --glass-blur: 14px;
+    --glass-blur-strong: 22px;
+    --glass-border-width: 1px;
+    --glass-space: clamp(0.75rem, 2vw, 1.5rem);
+    --glass-transition: 180ms ease;
+
+    /* Accents - Home Assistant palette (sky blue / violet / teal) */
+    --accent-primary: #38bdf8;   /* sky */
+    --accent-secondary: #a78bfa; /* violet */
+    --accent-tertiary: #2dd4bf;  /* teal */
+    --accent-warning: #fbbf24;
+    --accent-danger: #f87171;
+    --accent-success: #34d399;
+
+    /* Light mode */
+    --bg-body-1: #eef2ff;
+    --bg-body-2: #e0f2fe;
+    --bg-body-3: #f0fdfa;
+    --glass-bg: rgba(255, 255, 255, 0.55);
+    --glass-bg-strong: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.6);
+    --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.12);
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --nav-bg: rgba(255, 255, 255, 0.6);
+    --nav-bg-scrolled: rgba(255, 255, 255, 0.82);
+}
+
+/* Smooth color-scheme switch across the whole app */
+html {
+    /* Mengecilkan seluruh tampilan 10% secara proporsional — semua ukuran di
+       aplikasi ini (font, padding, gap, lebar ikon, radius) pakai satuan rem
+       yang mengikuti ukuran dasar ini. */
+    font-size: 90%;
+    transition: background-color 320ms ease, color 320ms ease;
+}
+body,
+.glass-shell,
+.glass-panel,
+.glass-card,
+.glass-nav,
+.glass-sidebar,
+.glass-btn,
+.glass-input,
+.glass-badge,
+.glass-table-wrap,
+.glass-chart-container,
+.theme-toggle {
+    transition: background-color 320ms ease, background 320ms ease, border-color 320ms ease,
+        color 320ms ease, box-shadow 320ms ease, transform var(--glass-transition, 180ms ease);
+}
+
+[data-theme="dark"] {
+    --bg-body-1: #0f172a;
+    --bg-body-2: #1e1b4b;
+    --bg-body-3: #082f49;
+    --glass-bg: rgba(17, 25, 40, 0.55);
+    --glass-bg-strong: rgba(17, 25, 40, 0.72);
+    --glass-border: rgba(148, 163, 184, 0.18);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    --text-primary: #e2e8f0;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --nav-bg: rgba(15, 23, 42, 0.55);
+    --nav-bg-scrolled: rgba(15, 23, 42, 0.82);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg-body-1: #0f172a;
+        --bg-body-2: #1e1b4b;
+        --bg-body-3: #082f49;
+        --glass-bg: rgba(17, 25, 40, 0.55);
+        --glass-bg-strong: rgba(17, 25, 40, 0.72);
+        --glass-border: rgba(148, 163, 184, 0.18);
+        --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        --text-primary: #e2e8f0;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --nav-bg: rgba(15, 23, 42, 0.55);
+        --nav-bg-scrolled: rgba(15, 23, 42, 0.82);
+    }
+}
+
+/* ---------------------------------------------------------------------
+ * 2. Background - soft blurred gradient blobs behind everything
+ * ------------------------------------------------------------------- */
+:root {
+    --blob-strength: 22%;
+}
+[data-theme="dark"] {
+    --blob-strength: 38%;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --blob-strength: 38%;
+    }
+}
+
+.glass-shell {
+    position: relative;
+    min-height: 100vh;
+    isolation: isolate;
+}
+
+/*
+ * A true `position: fixed` layer (rather than `background-attachment: fixed`)
+ * pins the soft gradient blobs to the viewport. background-attachment:fixed
+ * on a tall scrolling element is a known Chromium/WebKit compositing
+ * footgun - once the element's painted height exceeds the initial layer
+ * bounds, the fixed background stops repainting on scroll and leaves a
+ * blank/black gap. A fixed pseudo-element behind the content sidesteps it.
+ */
+.glass-shell::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(65% 55% at 15% 10%, color-mix(in srgb, var(--accent-primary) var(--blob-strength), transparent) 0%, transparent 48%),
+        radial-gradient(60% 50% at 85% 15%, color-mix(in srgb, var(--accent-secondary) var(--blob-strength), transparent) 0%, transparent 48%),
+        radial-gradient(65% 55% at 50% 100%, color-mix(in srgb, var(--accent-tertiary) var(--blob-strength), transparent) 0%, transparent 48%),
+        linear-gradient(160deg, var(--bg-body-1), var(--bg-body-2) 50%, var(--bg-body-3));
+    transition: background var(--glass-transition);
+}
+
+
+/* ---------------------------------------------------------------------
+ * 3. Core glass surface (card / panel / modal / dropdown)
+ * ------------------------------------------------------------------- */
+.glass-panel,
+.glass-card {
+    background: var(--glass-bg);
+    border: var(--glass-border-width) solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    color: var(--text-primary);
+    padding: var(--glass-space);
+    transition: transform var(--glass-transition), box-shadow var(--glass-transition), background var(--glass-transition), color var(--glass-transition);
+}
+
+.glass-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.glass-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(31, 38, 135, 0.18);
+}
+
+.glass-panel--strong {
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
+}
+
+.glass-card__label {
+    font-size: clamp(0.75rem, 0.6rem + 0.3vw, 0.875rem);
+    color: var(--text-muted);
+}
+
+.glass-card__value {
+    font-size: clamp(1.375rem, 1rem + 1.2vw, 1.875rem);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* Compact single-row stat card: icon left, label middle, value right —
+   card height follows the icon/label content instead of stacking the
+   value below on its own line. */
+.glass-card--stat {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+}
+.glass-card--stat .glass-icon-chip {
+    width: 2.25rem;
+    height: 2.25rem;
+}
+.glass-card--stat .glass-card__label {
+    flex: 1;
+    min-width: 0;
+}
+.glass-card--stat .glass-card__value {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
+}
+
+/* Compact landing-page feature card (icon on top, label + description
+   below) sized to sit three across without pushing the hero off-screen. */
+.glass-card--feature {
+    padding: 0.875rem 1rem;
+    gap: 0.125rem;
+}
+
+/* ---------------------------------------------------------------------
+ * 4. Responsive grid for stat cards / content cards
+ * ------------------------------------------------------------------- */
+.glass-grid {
+    display: grid;
+    gap: var(--glass-space);
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+    .glass-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+    .glass-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1280px) {
+    .glass-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---------------------------------------------------------------------
+ * 5. Navbar / sidebar
+ * ------------------------------------------------------------------- */
+.glass-nav {
+    background: transparent;
+    color: var(--text-primary);
+}
+
+/* The visible surface is now an inner bar sized to the content max-width
+   (not the full viewport), so it reads as a floating pill rather than a
+   full-bleed strip. */
+.glass-nav__bar {
+    background: var(--nav-bg);
+    border: var(--glass-border-width) solid var(--glass-border);
+    border-radius: 999px;
+    box-shadow: none;
+    /* backdrop-filter is deliberately NOT transitioned: animating blur
+       radius forces the browser to recompute the blur every frame, which
+       is expensive and can visibly stutter/lag on scroll. It snaps
+       instantly; only the cheap paint properties fade smoothly. */
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    transition: background 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+}
+
+/* Scrolled state: less transparent, stronger blur so content
+   scrolling underneath is fully obscured rather than ghosting through */
+.glass-nav--scrolled .glass-nav__bar {
+    background: var(--nav-bg-scrolled);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    box-shadow: var(--glass-shadow);
+}
+
+.glass-sidebar {
+    background: var(--nav-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    border-right: var(--glass-border-width) solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    width: 16rem;
+    transition: transform var(--glass-transition);
+}
+
+/* Off-canvas sidebar on small/medium screens */
+@media (max-width: 1023.98px) {
+    .glass-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 40;
+        transform: translateX(-100%);
+    }
+    .glass-sidebar.is-open {
+        transform: translateX(0);
+    }
+    .glass-sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: rgba(15, 23, 42, 0.35);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--glass-transition);
+    }
+    .glass-sidebar-backdrop.is-open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+@media (min-width: 1024px) {
+    .glass-sidebar-toggle { display: none; }
+}
+
+/* ---------------------------------------------------------------------
+ * 6. Buttons, inputs, badges
+ * ------------------------------------------------------------------- */
+.glass-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--glass-radius-sm);
+    border: var(--glass-border-width) solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--glass-transition), color var(--glass-transition), transform var(--glass-transition), box-shadow var(--glass-transition);
+}
+
+.glass-btn:hover {
+    background: var(--glass-bg-strong);
+    box-shadow: var(--glass-shadow);
+}
+
+.glass-btn:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.glass-btn--primary {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    border-color: transparent;
+    color: #fff;
+}
+
+.glass-btn--primary:hover {
+    filter: brightness(1.08);
+}
+
+.glass-input {
+    width: 100%;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--glass-radius-sm);
+    border: var(--glass-border-width) solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--text-primary);
+    transition: border-color var(--glass-transition), background var(--glass-transition), color var(--glass-transition);
+}
+
+.glass-input::placeholder {
+    color: var(--text-muted);
+}
+
+.glass-input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    background: var(--glass-bg-strong);
+}
+
+/* Merged date-range control: two native date inputs styled as one field */
+.glass-date-range {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--glass-radius-sm);
+    border: var(--glass-border-width) solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+    transition: border-color var(--glass-transition), background var(--glass-transition), color var(--glass-transition);
+}
+.glass-date-range svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+.glass-date-range input[type="date"] {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    outline: none;
+    min-width: 0;
+}
+.glass-date-range__sep {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+.glass-date-range:focus-within {
+    border-color: var(--accent-primary);
+    background: var(--glass-bg-strong);
+}
+[data-theme="dark"] .glass-date-range input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+}
+
+.glass-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: var(--text-primary);
+    background: var(--glass-bg);
+}
+
+.glass-badge--info { background: rgba(56, 189, 248, 0.18); color: #0369a1; border-color: rgba(56, 189, 248, 0.35); }
+.glass-badge--warning { background: rgba(251, 191, 36, 0.2); color: #92400e; border-color: rgba(251, 191, 36, 0.4); }
+.glass-badge--success { background: rgba(52, 211, 153, 0.18); color: #065f46; border-color: rgba(52, 211, 153, 0.35); }
+.glass-badge--danger { background: rgba(248, 113, 113, 0.18); color: #991b1b; border-color: rgba(248, 113, 113, 0.35); }
+
+[data-theme="dark"] .glass-badge--info { color: #7dd3fc; }
+[data-theme="dark"] .glass-badge--warning { color: #fcd34d; }
+[data-theme="dark"] .glass-badge--success { color: #6ee7b7; }
+[data-theme="dark"] .glass-badge--danger { color: #fca5a5; }
+
+/* ---------------------------------------------------------------------
+ * 7. Tables (works for plain HTML tables and DataTables markup alike)
+ * ------------------------------------------------------------------- */
+.glass-table-wrap {
+    background: var(--glass-bg);
+    border: var(--glass-border-width) solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.glass-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--text-primary);
+    font-size: clamp(0.8125rem, 0.75rem + 0.2vw, 0.9375rem);
+}
+
+.glass-table thead th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--glass-bg-strong);
+    border-bottom: 1px solid var(--glass-border);
+    white-space: nowrap;
+}
+
+.glass-table tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.glass-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* Stacked "card" table for small screens */
+@media (max-width: 767.98px) {
+    .glass-table--stacked thead { display: none; }
+    .glass-table--stacked, .glass-table--stacked tbody, .glass-table--stacked tr, .glass-table--stacked td {
+        display: block;
+        width: 100%;
+    }
+    .glass-table--stacked tr {
+        margin-bottom: var(--glass-space);
+        border-radius: var(--glass-radius-sm);
+        border: 1px solid var(--glass-border);
+        overflow: hidden;
+    }
+    .glass-table--stacked td {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        text-align: right;
+    }
+    .glass-table--stacked td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-align: left;
+    }
+}
+
+/* ---------------------------------------------------------------------
+ * 8. Chart containers (ApexCharts or any responsive chart lib)
+ * ------------------------------------------------------------------- */
+.glass-chart-container {
+    background: var(--glass-bg);
+    border: var(--glass-border-width) solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    padding: var(--glass-space);
+    width: 100%;
+    overflow: hidden;
+}
+
+.glass-chart-container .apexcharts-canvas,
+.glass-chart-container svg {
+    max-width: 100%;
+}
+
+/* Chart text contrast overrides (ApexCharts uses inline classes) */
+.glass-chart-container .apexcharts-text,
+.glass-chart-container .apexcharts-legend-text {
+    fill: var(--text-secondary) !important;
+    color: var(--text-secondary) !important;
+}
+
+.glass-chart-container .apexcharts-gridline {
+    stroke: var(--glass-border) !important;
+}
+
+/* ---------------------------------------------------------------------
+ * 9. Theme toggle switch
+ * ------------------------------------------------------------------- */
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background var(--glass-transition), color var(--glass-transition), transform var(--glass-transition);
+}
+
+.theme-toggle:hover {
+    background: var(--glass-bg-strong);
+    transform: rotate(15deg) scale(1.08);
+    box-shadow: var(--glass-shadow);
+}
+.theme-toggle:active {
+    transform: rotate(15deg) scale(0.94);
+}
+.theme-toggle svg {
+    transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease;
+}
+
+/* Icon swap driven purely by [data-theme] on <html> - no JS framework dependency */
+.theme-toggle .icon-sun { display: inline-flex; }
+.theme-toggle .icon-moon { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: none; }
+[data-theme="dark"] .theme-toggle .icon-moon { display: inline-flex; }
+
+/* ---------------------------------------------------------------------
+ * 10a. Nav / dropdown link hover states (glass-safe, no inline JS)
+ * ------------------------------------------------------------------- */
+.glass-navlink {
+    color: var(--text-muted);
+}
+.glass-navlink:hover,
+.glass-navlink:focus-visible {
+    color: var(--text-primary);
+}
+.glass-navlink--active {
+    color: var(--text-primary);
+    border-color: var(--accent-primary);
+}
+
+.glass-navlink-mobile {
+    color: var(--text-secondary);
+}
+.glass-navlink-mobile:hover,
+.glass-navlink-mobile:focus-visible {
+    color: var(--text-primary);
+    background: rgba(148, 163, 184, 0.12);
+}
+.glass-navlink-mobile--active {
+    color: var(--text-primary);
+    border-color: var(--accent-primary);
+    background: rgba(56, 189, 248, 0.12);
+}
+
+.glass-dropdown-link {
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.glass-dropdown-link:hover,
+.glass-dropdown-link:focus-visible {
+    background: rgba(148, 163, 184, 0.15);
+    color: var(--text-primary);
+}
+.glass-dropdown-link svg {
+    width: 1rem;
+    height: 1rem;
+    opacity: 0.75;
+    flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * 10e. User dropdown (hover-triggered)
+ * ------------------------------------------------------------------- */
+.glass-user-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--glass-transition), color var(--glass-transition), box-shadow var(--glass-transition), transform 150ms ease;
+}
+.glass-user-trigger:hover {
+    background: var(--glass-bg-strong);
+    box-shadow: var(--glass-shadow);
+    transform: translateY(-1px);
+}
+
+.glass-user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    flex-shrink: 0;
+}
+.glass-user-avatar--lg {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1rem;
+}
+
+.glass-user-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    width: 16rem;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--glass-radius);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
+    overflow: hidden;
+    z-index: 50;
+}
+/* Invisible bridge so the pointer gap between trigger and menu doesn't
+   close the hover state before the mouse reaches the menu. */
+.glass-user-menu::before {
+    content: "";
+    position: absolute;
+    top: -0.5rem;
+    left: 0;
+    right: 0;
+    height: 0.5rem;
+}
+
+.glass-user-menu__header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--glass-border);
+}
+
+.glass-user-menu__body {
+    padding: 0.375rem;
+}
+
+.glass-user-menu__footer {
+    padding: 0.375rem;
+    border-top: 1px solid var(--glass-border);
+}
+
+.glass-user-menu .glass-dropdown-link {
+    border-radius: var(--glass-radius-sm);
+}
+
+/* ---------------------------------------------------------------------
+ * 10b. Navbar pill menu with icons
+ * ------------------------------------------------------------------- */
+.glass-navpill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    background: transparent;
+    white-space: nowrap;
+    transition: color var(--glass-transition), background var(--glass-transition),
+        border-color var(--glass-transition), transform 150ms ease, box-shadow var(--glass-transition);
+}
+
+.glass-navpill svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex-shrink: 0;
+    transition: transform 200ms ease;
+}
+
+.glass-navpill:hover {
+    color: var(--text-primary);
+    background: rgba(148, 163, 184, 0.14);
+    border-color: var(--glass-border);
+    transform: translateY(-1px);
+}
+
+.glass-navpill:hover svg {
+    transform: scale(1.12);
+}
+
+.glass-navpill--active {
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+}
+
+.glass-navpill--active:hover {
+    color: #fff;
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 8px 22px rgba(56, 189, 248, 0.45);
+}
+
+.glass-navpill-mobile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-radius: var(--glass-radius-sm);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    transition: color var(--glass-transition), background var(--glass-transition), border-color var(--glass-transition);
+}
+
+.glass-navpill-mobile svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+}
+
+.glass-navpill-mobile:hover {
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text-primary);
+}
+
+.glass-navpill-mobile--active {
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+}
+
+.glass-navpill-mobile--active:hover {
+    color: #fff;
+}
+
+/* ---------------------------------------------------------------------
+ * 10c. Motion: hover lift/scale + page enter animation
+ * ------------------------------------------------------------------- */
+@keyframes glass-fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glass-pop {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+main {
+    animation: glass-fade-up 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.glass-panel--strong {
+    animation: glass-pop 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.glass-btn {
+    transform: translateY(0) scale(1);
+}
+.glass-btn:hover {
+    transform: translateY(-1px) scale(1.03);
+}
+.glass-btn:active {
+    transform: translateY(0) scale(0.98);
+}
+
+.glass-badge {
+    transition: transform 150ms ease, box-shadow var(--glass-transition);
+}
+.glass-badge:hover {
+    transform: translateY(-1px) scale(1.05);
+}
+
+.glass-table tbody tr {
+    transition: background 150ms ease;
+}
+
+.glass-icon-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    flex-shrink: 0;
+    transition: transform 200ms ease;
+}
+.glass-card:hover .glass-icon-chip,
+.glass-panel:hover .glass-icon-chip {
+    transform: scale(1.08) rotate(-4deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html, body, main, .glass-panel, .glass-card, .glass-btn, .glass-badge,
+    .glass-navpill, .glass-navpill svg, .theme-toggle, .glass-icon-chip {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ---------------------------------------------------------------------
+ * 10d. Compact capture feed (Tangkapan Terbaru)
+ * ------------------------------------------------------------------- */
+.glass-feed-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem 0.75rem 1rem;
+    border-left: 3px solid transparent;
+    transition: background 150ms ease, border-color 150ms ease;
+    position: relative;
+}
+
+.glass-feed-item:hover {
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+
+.glass-feed-item--unread {
+    border-left-color: var(--accent-primary);
+    background: color-mix(in srgb, var(--accent-primary) 6%, transparent);
+}
+
+.glass-feed-unread-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 22%, transparent);
+    flex-shrink: 0;
+}
+.glass-feed-unread-badge::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: #fff;
+}
+
+.glass-feed-avatar {
+    flex-shrink: 0;
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+}
+
+.glass-feed-body {
+    min-width: 0;
+    flex: 1;
+}
+
+.glass-feed-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.glass-feed-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.glass-feed-time {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.glass-feed-message {
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.glass-feed-tags {
+    margin-top: 0.3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+}
+
+.glass-badge--xs {
+    padding: 0.0625rem 0.5rem;
+    font-size: 0.6875rem;
+}
+
+.glass-feed-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+    margin-left: 0.25rem;
+}
+
+.glass-feed-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    transition: background var(--glass-transition), color var(--glass-transition), border-color var(--glass-transition), transform 150ms ease;
+}
+.glass-feed-action svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    flex-shrink: 0;
+}
+.glass-feed-action:hover {
+    transform: translateY(-1px);
+}
+.glass-feed-action--primary {
+    color: var(--accent-primary);
+    border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+    background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+}
+.glass-feed-action--primary:hover {
+    background: color-mix(in srgb, var(--accent-primary) 20%, transparent);
+}
+.glass-feed-action--neutral:hover {
+    color: var(--accent-secondary);
+    border-color: var(--accent-secondary);
+    background: color-mix(in srgb, var(--accent-secondary) 10%, transparent);
+}
+
+@media (max-width: 480px) {
+    .glass-feed-actions {
+        flex-direction: row;
+    }
+    .glass-feed-action span {
+        display: none;
+    }
+    .glass-feed-action {
+        width: 1.85rem;
+        height: 1.85rem;
+        padding: 0;
+    }
+}
+
+/* ---------------------------------------------------------------------
+ * 10. Global proportional spacing helpers
+ * ------------------------------------------------------------------- */
+.glass-container {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+.glass-stack {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+/* ---------------------------------------------------------------------
+ * 11. Top loading progress bar (page navigation + Livewire requests)
+ * ------------------------------------------------------------------- */
+.glass-progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary), var(--accent-tertiary));
+    background-size: 200% 100%;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: width 300ms ease, opacity 200ms ease;
+}
+
+.glass-progress-bar.is-loading {
+    opacity: 1;
+    width: 78%;
+    animation: glass-progress-shimmer 1.4s linear infinite;
+    transition: width 4s cubic-bezier(0.1, 0.7, 1, 0.1), opacity 150ms ease;
+}
+
+.glass-progress-bar.is-done {
+    opacity: 1;
+    width: 100%;
+    transition: width 200ms ease, opacity 300ms ease 150ms;
+}
+
+@keyframes glass-progress-shimmer {
+    0% { background-position: 0% 0; }
+    100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glass-progress-bar.is-loading {
+        animation: none;
+    }
+}
+
+/* ---------------------------------------------------------------------
+ * 12. Telegram-style message bubbles
+ * ------------------------------------------------------------------- */
+.tg-message {
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+}
+
+.tg-bubble {
+    display: inline-block;
+    width: fit-content;
+    max-width: 85%;
+    align-self: flex-start;
+    border-radius: 14px;
+    padding: 0.5rem 0.75rem;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+}
+
+/* Soft green: the newly captured / trigger message */
+.tg-bubble--main {
+    background: color-mix(in srgb, var(--accent-success) 16%, var(--glass-bg));
+    border-color: color-mix(in srgb, var(--accent-success) 35%, transparent);
+}
+
+.tg-bubble__sender {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+    color: var(--accent-secondary);
+}
+
+.tg-bubble--main .tg-bubble__sender {
+    color: #059669;
+}
+[data-theme="dark"] .tg-bubble--main .tg-bubble__sender {
+    color: #6ee7b7;
+}
+
+.tg-bubble mark {
+    background: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 2px;
+}
+
+.tg-context-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem 0;
+    transition: color var(--glass-transition);
+}
+.tg-context-toggle:hover {
+    color: var(--accent-primary);
+}
+.tg-context-toggle svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    transition: transform 200ms ease;
+}
+.tg-context-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.tg-context-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-bottom: 0.5rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--glass-border);
+}
+.tg-context-list .tg-message {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+/* ---------------------------------------------------------------------
+ * 13. Soft-color action buttons
+ * ------------------------------------------------------------------- */
+.glass-btn-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--glass-radius-sm);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background var(--glass-transition), color var(--glass-transition), border-color var(--glass-transition), transform 150ms ease, box-shadow var(--glass-transition);
+}
+.glass-btn-soft svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+}
+.glass-btn-soft:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--glass-shadow);
+}
+.glass-btn-soft:active {
+    transform: translateY(0) scale(0.97);
+}
+
+.glass-btn-soft--success { background: rgba(52, 211, 153, 0.15); color: #059669; border-color: rgba(52, 211, 153, 0.3); }
+.glass-btn-soft--success:hover { background: rgba(52, 211, 153, 0.25); }
+[data-theme="dark"] .glass-btn-soft--success { color: #6ee7b7; }
+
+.glass-btn-soft--warning { background: rgba(251, 191, 36, 0.15); color: #b45309; border-color: rgba(251, 191, 36, 0.3); }
+.glass-btn-soft--warning:hover { background: rgba(251, 191, 36, 0.25); }
+[data-theme="dark"] .glass-btn-soft--warning { color: #fcd34d; }
+
+.glass-btn-soft--neutral { background: rgba(148, 163, 184, 0.15); color: var(--text-secondary); border-color: rgba(148, 163, 184, 0.25); }
+.glass-btn-soft--neutral:hover { background: rgba(148, 163, 184, 0.25); }
+
+.glass-btn-soft--primary { background: rgba(56, 189, 248, 0.15); color: #0369a1; border-color: rgba(56, 189, 248, 0.3); }
+.glass-btn-soft--primary:hover { background: rgba(56, 189, 248, 0.25); }
+[data-theme="dark"] .glass-btn-soft--primary { color: #7dd3fc; }
+
+.glass-btn-soft--secondary { background: rgba(167, 139, 250, 0.15); color: #6d28d9; border-color: rgba(167, 139, 250, 0.3); }
+.glass-btn-soft--secondary:hover { background: rgba(167, 139, 250, 0.25); }
+[data-theme="dark"] .glass-btn-soft--secondary { color: #c4b5fd; }
+
+/* ---------------------------------------------------------------------
+ * 14. Group filter tabs
+ * ------------------------------------------------------------------- */
+.glass-tab-scroll {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
+    scrollbar-width: thin;
+}
+
+.glass-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    border: 1px solid var(--glass-border);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background var(--glass-transition), border-color var(--glass-transition), color var(--glass-transition);
+}
+.glass-tab:hover {
+    border-color: var(--accent-primary);
+}
+.glass-tab--active {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    border-color: transparent;
+    color: #fff;
+}
+
+.glass-tab__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--accent-warning) 20%, transparent);
+    color: var(--accent-warning);
+}
+.glass-tab--active .glass-tab__count {
+    background: rgba(255, 255, 255, 0.3);
+    color: #fff;
+}
+
+/* ---------------------------------------------------------------------
+ * 15. Balasan keluar & sorotan tangkapan yang dituju
+ * ------------------------------------------------------------------- */
+.tg-bubble--reply {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--accent-primary) 14%, var(--glass-bg));
+    border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+}
+.tg-bubble--reply .tg-bubble__sender {
+    color: #0369a1;
+}
+[data-theme="dark"] .tg-bubble--reply .tg-bubble__sender {
+    color: #7dd3fc;
+}
+
+@keyframes glass-highlight-flash {
+    0%, 100% { box-shadow: none; }
+    20%, 60% { box-shadow: 0 0 0 3px var(--accent-warning); }
+}
+.glass-highlight {
+    animation: glass-highlight-flash 1.8s ease-in-out 2;
+}
+
+/* ---------------------------------------------------------------------
+ * 16. Landing page hero 3D animation (chat card + orbiting mention chips)
+ * ------------------------------------------------------------------- */
+.hero-3d {
+    perspective: 1400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: clamp(260px, 34vw, 420px);
+}
+
+.hero-3d__stage {
+    position: relative;
+    width: min(420px, 100%);
+    aspect-ratio: 1 / 1;
+    transform-style: preserve-3d;
+    transform: rotateX(8deg);
+}
+
+@keyframes hero-3d-spin {
+    from { transform: rotateY(0deg); }
+    to   { transform: rotateY(360deg); }
+}
+
+/* Only the chip ring spins; the center card is a sibling that never
+   rotates, so its text is never seen mirrored/back-to-front. */
+.hero-3d__ring {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    animation: hero-3d-spin 18s linear infinite;
+}
+
+.hero-3d__chip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
+    /* 7 chips spaced evenly around the ring (360deg / 7) */
+    transform: translate(-50%, -50%) rotateY(calc(var(--i) * 51.43deg)) translateZ(210px);
+    backface-visibility: hidden;
+}
+
+.hero-3d__chip:nth-child(even) {
+    background: linear-gradient(135deg, var(--accent-tertiary), var(--accent-secondary));
+    box-shadow: 0 8px 20px rgba(45, 212, 191, 0.35);
+}
+
+.hero-3d__card {
+    position: absolute;
+    inset: 20%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    border-radius: 1.5rem;
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
+    transform: translateZ(95px);
+}
+
+/* Telegram-app-style header: back arrow, group avatar, name + member
+   count, search & menu icons - mirrors a real group chat header. */
+.hero-3d__tg-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--glass-border);
+    flex-shrink: 0;
+}
+
+.hero-3d__tg-back {
+    width: 1rem;
+    height: 1rem;
+    color: var(--accent-primary);
+    flex-shrink: 0;
+}
+
+.hero-3d__tg-avatar {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    background: linear-gradient(135deg, #f5c542, #f08c1c);
+    flex-shrink: 0;
+}
+
+.hero-3d__tg-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.hero-3d__tg-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hero-3d__tg-sub {
+    font-size: 0.625rem;
+    color: var(--text-muted);
+}
+
+.hero-3d__tg-icon {
+    width: 0.9rem;
+    height: 0.9rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+/* Chat body: soft doodle-wallpaper gradient like Telegram's default
+   chat background, holding the message bubbles. */
+.hero-3d__tg-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    justify-content: center;
+    padding: 0.9rem 1rem;
+    background:
+        radial-gradient(circle at 12% 15%, color-mix(in srgb, var(--accent-tertiary) 12%, transparent) 0%, transparent 42%),
+        radial-gradient(circle at 88% 80%, color-mix(in srgb, var(--accent-warning) 12%, transparent) 0%, transparent 45%),
+        linear-gradient(165deg, color-mix(in srgb, var(--accent-tertiary) 7%, var(--glass-bg)), color-mix(in srgb, var(--accent-warning) 7%, var(--glass-bg)));
+}
+
+.hero-3d__bubble {
+    align-self: flex-start;
+    max-width: 92%;
+    padding: 0.45rem 0.8rem;
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--text-primary);
+}
+
+.hero-3d__bubble--tag {
+    align-self: center;
+    font-weight: 700;
+    color: #059669;
+    background: color-mix(in srgb, var(--accent-success) 20%, var(--glass-bg));
+    border-color: color-mix(in srgb, var(--accent-success) 35%, transparent);
+}
+[data-theme="dark"] .hero-3d__bubble--tag {
+    color: #6ee7b7;
+}
+
+.hero-3d__bubble--out {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--accent-primary) 18%, var(--glass-bg));
+    border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-3d__ring {
+        animation: none !important;
+    }
+}
+
+/* ---------------------------------------------------------------------
+ * 17. "Product by" credit badge (inline, centered in the footer)
+ * ------------------------------------------------------------------- */
+.product-by-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+}
+
+.product-by-badge__label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: color var(--glass-transition);
+}
+
+.product-by-badge__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.85rem 0.3rem 0.3rem;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: background var(--glass-transition), transform 200ms ease, box-shadow 200ms ease;
+}
+
+.product-by-badge:hover .product-by-badge__pill {
+    background: var(--glass-bg-strong);
+    transform: translateY(-2px);
+}
+
+.product-by-badge__avatar {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.product-by-badge__name {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    transition: color var(--glass-transition);
+}
+
+.product-by-badge__icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+    color: #e1306c;
+}
+
+[data-theme="dark"] .product-by-badge__icon {
+    color: #f472b6;
+}
